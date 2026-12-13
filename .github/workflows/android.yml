@@ -1,0 +1,46 @@
+name: Build Changan Diagnostic APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK
+        run: sdkmanager "platforms;android-33" "build-tools;33.0.2"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '7.4.2'
+
+      - name: Extract source
+        run: unzip -q ChanganDiagnostic_Source.zip -d extracted
+
+      - name: Build APK
+        run: |
+          cd extracted/ChanganDiagnostic
+          gradle --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChanganDiagnostic-APK
+          path: extracted/ChanganDiagnostic/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
